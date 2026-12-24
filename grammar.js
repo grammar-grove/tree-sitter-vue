@@ -5,131 +5,88 @@
  * @see {@link https://tree-sitter.github.io/tree-sitter/creating-parsers}
  */
 
-import HTML from 'tree-sitter-html/grammar.js';
+const HTML = require("./grammar/html");
 
-export default grammar(HTML, {
-  name: 'vue',
+module.exports = grammar(HTML, {
+  name: "vue",
 
-  externals: ($, original) => original.concat([
-    $._template_start_tag_name,
-    $._text_fragment,
-    $._interpolation_text,
-    $._raw_template_start_tag_name,
-  ]),
+  externals: ($, original) =>
+    original.concat([
+      $._template_start_tag_name,
+      $._text_fragment,
+      $._interpolation_text,
+      $._raw_template_start_tag_name,
+    ]),
 
   rules: {
-    _node: ($, original) => choice(
-      original,
-      $.template_element,
-      $.interpolation,
-    ),
+    _node: ($, original) => choice(original, $.template_element, $.interpolation),
 
-    template_element: $ => choice(
-      seq(
-        alias($.template_start_tag, $.start_tag),
-        repeat($._node),
-        $.end_tag,
-      ),
-      // `<template lang="pug">` and other non-HTML languages are left as raw text
-      seq(
-        alias($.raw_template_start_tag, $.start_tag),
-        optional($.raw_text),
-        $.end_tag,
-      ),
-    ),
+    // As in HTML, without its text-only `<title>` and `<textarea>`: they may hold interpolations.
+    element: ($) =>
+      choice(seq($.start_tag, repeat($._node), choice($.end_tag, $._implicit_end_tag)), $.self_closing_tag),
 
-    start_tag: $ => seq(
-      '<',
-      alias($._start_tag_name, $.tag_name),
-      repeat($._attribute),
-      '>',
-    ),
-
-    script_start_tag: $ => seq(
-      '<',
-      alias($._script_start_tag_name, $.tag_name),
-      repeat($._attribute),
-      '>',
-    ),
-
-    style_start_tag: $ => seq(
-      '<',
-      alias($._style_start_tag_name, $.tag_name),
-      repeat($._attribute),
-      '>',
-    ),
-
-    template_start_tag: $ => seq(
-      '<',
-      alias($._template_start_tag_name, $.tag_name),
-      repeat($._attribute),
-      '>',
-    ),
-
-    raw_template_start_tag: $ => seq(
-      '<',
-      alias($._raw_template_start_tag_name, $.tag_name),
-      repeat($._attribute),
-      '>',
-    ),
-
-    self_closing_tag: $ => seq(
-      '<',
-      alias(choice($._start_tag_name, $._template_start_tag_name, $._raw_template_start_tag_name), $.tag_name),
-      repeat($._attribute),
-      '/>',
-    ),
-
-
-    text: $ => $._text_fragment,
-
-    interpolation: $ => seq(
-      '{{',
-      optional(alias($._interpolation_text, $.raw_text)),
-      '}}',
-    ),
-
-    _attribute: $ => choice(
-      $.attribute,
-      $.directive_attribute,
-    ),
-
-    directive_attribute: $ => prec.right(seq(
+    template_element: ($) =>
       choice(
-        seq(
-          $.directive_name,
-          optional(seq(
-            immediateLiterals(1, ':'),
-            choice($.directive_value, $.dynamic_directive_value),
-          )),
-        ),
-        repeat1(seq(
-          tokenLiterals(1, ':', '.', '@', '#'),
-          choice($.directive_value, $.dynamic_directive_value),
-        )),
+        seq(alias($.template_start_tag, $.start_tag), repeat($._node), $.end_tag),
+        // `<template lang="pug">` and other non-HTML languages are left as raw text
+        seq(alias($.raw_template_start_tag, $.start_tag), optional($.raw_text), $.end_tag),
       ),
-      optional($.directive_modifiers),
-      optional(seq(
-        '=',
-        choice($.attribute_value, $.quoted_attribute_value),
-      )),
-    )),
 
-    directive_name: _ => token(prec(1, /v-[^<>'"=/\s:.]+/)),
+    // Attributes on an end tag are ignored by Vue, so they are accepted here.
+    end_tag: ($) => seq("</", alias($._end_tag_name, $.tag_name), repeat($._attribute), ">"),
 
-    directive_value: _ => /[^<>"'/=\s:.]+/,
+    start_tag: ($) => seq("<", alias($._start_tag_name, $.tag_name), repeat($._attribute), ">"),
 
-    dynamic_directive_value: $ => seq(
-      token.immediate(prec(1, '[')),
-      optional($.dynamic_directive_inner_value),
-      token.immediate(']'),
-    ),
+    script_start_tag: ($) => seq("<", alias($._script_start_tag_name, $.tag_name), repeat($._attribute), ">"),
 
-    dynamic_directive_inner_value: _ => token.immediate(/[^<>"'/=\s\]]+/),
+    style_start_tag: ($) => seq("<", alias($._style_start_tag_name, $.tag_name), repeat($._attribute), ">"),
 
-    directive_modifiers: $ => repeat1(seq(token.immediate(prec(1, '.')), $.directive_modifier)),
+    template_start_tag: ($) => seq("<", alias($._template_start_tag_name, $.tag_name), repeat($._attribute), ">"),
 
-    directive_modifier: _ => token.immediate(/[^<>"'/=\s.]+/),
+    raw_template_start_tag: ($) =>
+      seq("<", alias($._raw_template_start_tag_name, $.tag_name), repeat($._attribute), ">"),
+
+    self_closing_tag: ($) =>
+      seq(
+        "<",
+        alias(choice($._start_tag_name, $._template_start_tag_name, $._raw_template_start_tag_name), $.tag_name),
+        repeat($._attribute),
+        "/>",
+      ),
+
+    text: ($) => $._text_fragment,
+
+    interpolation: ($) => seq("{{", optional(alias($._interpolation_text, $.raw_text)), "}}"),
+
+    _attribute: ($) => choice($.attribute, $.directive_attribute),
+
+    directive_attribute: ($) =>
+      prec.right(
+        seq(
+          choice(
+            seq(
+              $.directive_name,
+              optional(seq(immediateLiterals(1, ":"), choice($.directive_value, $.dynamic_directive_value))),
+            ),
+            repeat1(seq(tokenLiterals(1, ":", ".", "@", "#"), choice($.directive_value, $.dynamic_directive_value))),
+          ),
+          optional($.directive_modifiers),
+          optional(seq("=", choice($.attribute_value, $.quoted_attribute_value))),
+        ),
+      ),
+
+    directive_name: (_) => token(prec(1, /v-[^<>'"=/\s:.]+/)),
+
+    directive_value: (_) => /[^<>"'/=\s:.]+/,
+
+    dynamic_directive_value: ($) =>
+      seq(token.immediate(prec(1, "[")), optional($.dynamic_directive_inner_value), token.immediate("]")),
+
+    dynamic_directive_inner_value: (_) => token.immediate(/[^<>"'/=\s\]]+/),
+
+    directive_modifiers: ($) => repeat1(seq(token.immediate(prec(1, ".")), $.directive_modifier)),
+
+    directive_modifier: (_) => token.immediate(/[^<>"'/=\s.]+/),
   },
 });
 
@@ -144,7 +101,7 @@ export default grammar(HTML, {
  * @return {ChoiceRule}
  */
 function immediateLiterals(precedence, ...literals) {
-  return choice(...literals.map(l => token.immediate(prec(precedence, l))));
+  return choice(...literals.map((l) => token.immediate(prec(precedence, l))));
 }
 
 /**
@@ -158,5 +115,5 @@ function immediateLiterals(precedence, ...literals) {
  * @return {ChoiceRule}
  */
 function tokenLiterals(precedence, ...literals) {
-  return choice(...literals.map(l => token(prec(precedence, l))));
+  return choice(...literals.map((l) => token(prec(precedence, l))));
 }

@@ -1,0 +1,149 @@
+================================================================================
+A tag-like `<` inside an interpolation
+================================================================================
+
+<template>
+  <p>{{ a || '<anonymous>' }}</p>
+  <p>{{ (e as Record<string, unknown>).n }} </p>
+</template>
+
+--------------------------------------------------------------------------------
+
+(document
+  (template_element
+    (start_tag
+      (tag_name))
+    (element
+      (start_tag
+        (tag_name))
+      (interpolation
+        (raw_text))
+      (end_tag
+        (tag_name)))
+    (element
+      (start_tag
+        (tag_name))
+      (interpolation
+        (raw_text))
+      (text)
+      (end_tag
+        (tag_name)))
+    (end_tag
+      (tag_name))))
+
+================================================================================
+Attributes on an end tag
+================================================================================
+
+<div>a</div foo="b" v-if="c">
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (text)
+    (end_tag
+      (tag_name)
+      (attribute
+        (attribute_name)
+        (quoted_attribute_value
+          (attribute_value)))
+      (directive_attribute
+        (directive_name)
+        (quoted_attribute_value
+          (attribute_value))))))
+
+================================================================================
+Components named like void elements keep their children
+================================================================================
+
+<template>
+  <Input>label</Input>
+  <Link to="/a">home</Link>
+  <input>
+  <br> after
+  <DIV>x</div>
+</template>
+
+--------------------------------------------------------------------------------
+
+(document
+  (template_element
+    (start_tag
+      (tag_name))
+    (element
+      (start_tag
+        (tag_name))
+      (text)
+      (end_tag
+        (tag_name)))
+    (element
+      (start_tag
+        (tag_name)
+        (attribute
+          (attribute_name)
+          (quoted_attribute_value
+            (attribute_value))))
+      (text)
+      (end_tag
+        (tag_name)))
+    (element
+      (start_tag
+        (tag_name)))
+    (element
+      (start_tag
+        (tag_name)))
+    (text)
+    (element
+      (start_tag
+        (tag_name))
+      (text)
+      (end_tag
+        (tag_name)))
+    (end_tag
+      (tag_name))))
+
+================================================================================
+Text at the end of the file
+================================================================================
+
+<p>a</p>
+trailing text
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (text)
+    (end_tag
+      (tag_name)))
+  (text))
+
+================================================================================
+Interpolation in title and textarea
+================================================================================
+
+<title>{{ a }}</title>
+<textarea>{{ b }}</textarea>
+
+--------------------------------------------------------------------------------
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (interpolation
+      (raw_text))
+    (end_tag
+      (tag_name)))
+  (element
+    (start_tag
+      (tag_name))
+    (interpolation
+      (raw_text))
+    (end_tag
+      (tag_name))))

@@ -1,3 +1,9 @@
+// Vendored from https://github.com/grammar-grove/tree-sitter-html (src/tag.h) ~keep
+// at 5d85500045a6ebf694c1e692132802740ac65d8c by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
+// Copyright (c) 2014 Max Brunsfeld ~keep
+// Copyright (c) 2026 Grammar Grove contributors ~keep
+// MIT license, see ../LICENSE. ~keep
+
 #include "tree_sitter/array.h"
 
 #include <string.h>
@@ -278,15 +284,19 @@ static const TagMapEntry TAG_TYPES_BY_TAG_NAME[126] = {
 };
 
 static const TagType TAG_TYPES_NOT_ALLOWED_IN_PARAGRAPHS[] = {
-    ADDRESS, ARTICLE, ASIDE, BLOCKQUOTE, DETAILS, DIV,    DL, FIELDSET, FIGCAPTION, FIGURE, FOOTER, FORM, H1,
-    H2,      H3,      H4,    H5,         H6,      HEADER, HR, MAIN,     NAV,        OL,     P,      PRE,  SECTION,
+    ADDRESS,  ARTICLE,    ASIDE,  BLOCKQUOTE, DETAILS, DIV, DL,
+    FIELDSET, FIGCAPTION, FIGURE, FOOTER,     FORM,    H1,  H2,
+    H3,       H4,         H5,     H6,         HEADER,  HR,  MAIN,
+    NAV,      OL,         P,      PRE,        SECTION,
 };
 
 static TagType tag_type_for_name(const String *tag_name) {
     for (int i = 0; i < 126; i++) {
         const TagMapEntry *entry = &TAG_TYPES_BY_TAG_NAME[i];
-        if (strlen(entry->tag_name) == tag_name->size &&
-            memcmp(tag_name->contents, entry->tag_name, tag_name->size) == 0) {
+        if (
+            strlen(entry->tag_name) == tag_name->size &&
+            memcmp(tag_name->contents, entry->tag_name, tag_name->size) == 0
+        ) {
             return entry->tag_type;
         }
     }
@@ -296,7 +306,7 @@ static TagType tag_type_for_name(const String *tag_name) {
 static inline Tag tag_new() {
     Tag tag;
     tag.type = END_;
-    tag.custom_tag_name = (String)array_new();
+    tag.custom_tag_name = (String) array_new();
     return tag;
 }
 
@@ -311,23 +321,27 @@ static inline Tag tag_for_name(String name) {
     return tag;
 }
 
-static inline void tag_free(Tag *self) {
-    if (self->type == CUSTOM) {
-        array_delete(&self->custom_tag_name);
+static inline void tag_free(Tag *tag) {
+    if (tag->type == CUSTOM) {
+        array_delete(&tag->custom_tag_name);
     }
 }
 
-static inline bool tag_is_void(const Tag *self) { return self->type < END_OF_VOID_TAGS; }
+static inline bool tag_is_void(const Tag *self) {
+    return self->type < END_OF_VOID_TAGS;
+}
 
 static inline bool tag_eq(const Tag *self, const Tag *other) {
-    if (self->type != other->type) {
-        return false;
-    }
+    if (self->type != other->type) return false;
     if (self->type == CUSTOM) {
         if (self->custom_tag_name.size != other->custom_tag_name.size) {
             return false;
         }
-        if (memcmp(self->custom_tag_name.contents, other->custom_tag_name.contents, self->custom_tag_name.size) != 0) {
+        if (memcmp(
+            self->custom_tag_name.contents,
+            other->custom_tag_name.contents,
+            self->custom_tag_name.size
+        ) != 0) {
             return false;
         }
     }

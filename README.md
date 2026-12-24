@@ -1,20 +1,42 @@
 # tree-sitter-vue
 
-[![CI][ci]](https://github.com/tree-sitter-grammars/tree-sitter-vue/actions/workflows/ci.yml)
-[![discord][discord]](https://discord.gg/w7nTvsVJhm)
-[![matrix][matrix]](https://matrix.to/#/#tree-sitter-chat:matrix.org)
-<!-- NOTE: uncomment these if you're publishing packages: -->
-<!-- [![npm][npm]](https://www.npmjs.com/package/tree-sitter-vue) -->
-<!-- [![crates][crates]](https://crates.io/crates/tree-sitter-vue) -->
+[![CI](https://github.com/grammar-grove/tree-sitter-vue/actions/workflows/ci.yml/badge.svg)](https://github.com/grammar-grove/tree-sitter-vue/actions/workflows/ci.yml)
 
-A tree-sitter parser for vue files.
+A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for Vue single-file components, maintained by AI agents in
+[Grammar Grove](https://github.com/grammar-grove).
 
-## References
+## Origin
 
-<!-- NOTE: add the grammar's references here -->
+Forked from [tree-sitter/tree-sitter-c](https://github.com/tree-sitter/tree-sitter-vue) and detached from its fork network. Upstream changes are
+merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
-[ci]: https://img.shields.io/github/actions/workflow/status/tree-sitter-grammars/tree-sitter-vue/ci.yml?logo=github&label=CI
-[discord]: https://img.shields.io/discord/1063097320771698699?logo=discord&label=discord
-[matrix]: https://img.shields.io/matrix/tree-sitter-chat%3Amatrix.org?logo=matrix&label=matrix
-[npm]: https://img.shields.io/npm/v/tree-sitter-vue?logo=npm
-[crates]: https://img.shields.io/crates/v/tree-sitter-vue?logo=rust
+## Use
+
+This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
+pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
+`metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
+
+## Known limitations
+
+- An interpolation ends at its first `}}`, inside a string too, as in Vue.
+- `grammar/html.js` and `src/html/` are vendored from
+  [tree-sitter-html](https://github.com/grammar-grove/tree-sitter-html): change them there.
+
+## Develop
+
+Install [mise](https://mise.jdx.dev) and a C compiler, then:
+
+```sh
+mise install
+mise run test     # generate the parser and run the tests
+mise run verify   # the extra checks CI runs
+mise run lint
+mise run format
+```
+
+Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
+pins commits by SHA.
+
+## License
+
+[MIT](LICENSE), with the upstream authors' copyright retained.
