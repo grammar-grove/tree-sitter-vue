@@ -48,6 +48,10 @@
           "members": [
             {
               "type": "SYMBOL",
+              "name": "_space"
+            },
+            {
+              "type": "SYMBOL",
               "name": "doctype"
             },
             {
@@ -705,6 +709,10 @@
     "text": {
       "type": "SYMBOL",
       "name": "_text_fragment"
+    },
+    "_space": {
+      "type": "PATTERN",
+      "value": "[\\s]+"
     },
     "template_element": {
       "type": "CHOICE",
