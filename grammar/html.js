@@ -1,5 +1,5 @@
 // Vendored from https://github.com/grammar-grove/tree-sitter-html (grammar.js) ~keep
-// at 457a9b3865bfde60e9c788ffb456060e45ff6586 by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
+// at 7ebb7bafaf672ef6227c2eaf626cd4f7376d3428 by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
 // Copyright (c) 2014 Max Brunsfeld ~keep
 // Copyright (c) 2026 Grammar Grove contributors ~keep
 // MIT license, see ../LICENSE. ~keep
