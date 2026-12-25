@@ -9,6 +9,7 @@ enum {
     TEXT_FRAGMENT,
     INTERPOLATION_TEXT,
     RAW_TEMPLATE_START_TAG_NAME,
+    RAW_BLOCK_START_TAG_NAME,
 };
 
 // Looks ahead through the attributes of a start tag for a `lang` attribute
@@ -174,6 +175,47 @@ static bool scan_text_fragment(TSLexer *lexer) {
     return advanced_once;
 }
 
+// A top-level element of no HTML name and a lowercase one is a custom block of the single-file component.
+static bool is_custom_block(const Scanner *scanner) {
+    const Tag *tag = &scanner->tags.contents[scanner->tags.size - 1];
+    return scanner->tags.size == 1 && tag->type == CUSTOM && tag->custom_tag_name.size > 0 &&
+           tag->custom_tag_name.contents[0] >= 'a' && tag->custom_tag_name.contents[0] <= 'z';
+}
+
+// The content of a custom block, up to its end tag.
+static bool scan_raw_block_text(const Tag *tag, TSLexer *lexer) {
+    bool has_text = false;
+
+    lexer->result_symbol = RAW_TEXT;
+    while (!lexer->eof(lexer)) {
+        if (lexer->lookahead != '<') {
+            advance(lexer);
+            has_text = true;
+            continue;
+        }
+        lexer->mark_end(lexer);
+        advance(lexer);
+        if (lexer->lookahead == '/') {
+            advance(lexer);
+            uint32_t i = 0;
+            // A name cut for being too long ends in a hash, so it matches by its kept bytes only.
+            uint32_t size = tag->custom_tag_name.size;
+            while (i < size && fold_case((char)lexer->lookahead) == fold_case(tag->custom_tag_name.contents[i]) &&
+                   lexer->lookahead < 0x80) {
+                advance(lexer);
+                i++;
+            }
+            if (i == size && (lexer->eof(lexer) || iswspace(lexer->lookahead) || lexer->lookahead == '>')) {
+                return has_text;
+            }
+        }
+        has_text = true;
+    }
+
+    lexer->mark_end(lexer);
+    return has_text;
+}
+
 static bool scan_vue(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     bool is_error_recovery = valid_symbols[START_TAG_NAME] && valid_symbols[RAW_TEXT];
     if (!is_error_recovery && valid_symbols[INTERPOLATION_TEXT]) {
@@ -185,7 +227,16 @@ static bool scan_vue(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols
             return true;
         }
     }
-    return scan(scanner, lexer, valid_symbols);
+    if (!is_error_recovery && valid_symbols[RAW_TEXT] && !valid_symbols[START_TAG_NAME] &&
+        !valid_symbols[END_TAG_NAME] && scanner->tags.size > 0 && array_back(&scanner->tags)->type == CUSTOM) {
+        return scan_raw_block_text(array_back(&scanner->tags), lexer);
+    }
+    bool found = scan(scanner, lexer, valid_symbols);
+    if (found && !is_error_recovery && lexer->result_symbol == START_TAG_NAME &&
+        valid_symbols[RAW_BLOCK_START_TAG_NAME] && is_custom_block(scanner) && scan_has_non_html_lang(lexer)) {
+        lexer->result_symbol = RAW_BLOCK_START_TAG_NAME;
+    }
+    return found;
 }
 
 void *tree_sitter_vue_external_scanner_create() { return ts_calloc(1, sizeof(Scanner)); }

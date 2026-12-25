@@ -16,14 +16,20 @@ module.exports = grammar(HTML, {
       $._text_fragment,
       $._interpolation_text,
       $._raw_template_start_tag_name,
+      $._raw_block_start_tag_name,
     ]),
 
   rules: {
     _node: ($, original) => choice(original, $.template_element, $.interpolation),
 
     // As in HTML, without its text-only `<title>` and `<textarea>`: they may hold interpolations.
+    // A custom block in another language, as `<docs lang="md">`, holds raw text.
     element: ($) =>
-      choice(seq($.start_tag, repeat($._node), choice($.end_tag, $._implicit_end_tag)), $.self_closing_tag),
+      choice(
+        seq($.start_tag, repeat($._node), choice($.end_tag, $._implicit_end_tag)),
+        seq(alias($.raw_block_start_tag, $.start_tag), optional($.raw_text), $.end_tag),
+        $.self_closing_tag,
+      ),
 
     template_element: ($) =>
       choice(
@@ -46,6 +52,8 @@ module.exports = grammar(HTML, {
     raw_template_start_tag: ($) =>
       seq("<", alias($._raw_template_start_tag_name, $.tag_name), repeat($._attribute), ">"),
 
+    raw_block_start_tag: ($) => seq("<", alias($._raw_block_start_tag_name, $.tag_name), repeat($._attribute), ">"),
+
     self_closing_tag: ($) =>
       seq(
         "<",
@@ -57,6 +65,7 @@ module.exports = grammar(HTML, {
             $._style_start_tag_name,
             $._template_start_tag_name,
             $._raw_template_start_tag_name,
+            $._raw_block_start_tag_name,
           ),
           $.tag_name,
         ),
