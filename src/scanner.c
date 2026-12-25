@@ -182,6 +182,19 @@ static bool is_custom_block(const Scanner *scanner) {
            tag->custom_tag_name.contents[0] >= 'a' && tag->custom_tag_name.contents[0] <= 'z';
 }
 
+// Consumes the name of `tag`, in either case, and reports whether a tag name ends right after it.
+static bool scan_block_name(TSLexer *lexer, const Tag *tag) {
+    // A name cut for being too long ends in a hash, so it matches by its kept bytes only.
+    uint32_t size = tag->custom_tag_name.size;
+    uint32_t i = 0;
+    while (i < size && lexer->lookahead < 0x80 &&
+           fold_case((char)lexer->lookahead) == fold_case(tag->custom_tag_name.contents[i])) {
+        advance(lexer);
+        i++;
+    }
+    return i == size && (lexer->eof(lexer) || iswspace(lexer->lookahead) || lexer->lookahead == '>');
+}
+
 // The content of a custom block, up to its end tag.
 static bool scan_raw_block_text(const Tag *tag, TSLexer *lexer) {
     bool has_text = false;
@@ -197,15 +210,7 @@ static bool scan_raw_block_text(const Tag *tag, TSLexer *lexer) {
         advance(lexer);
         if (lexer->lookahead == '/') {
             advance(lexer);
-            uint32_t i = 0;
-            // A name cut for being too long ends in a hash, so it matches by its kept bytes only.
-            uint32_t size = tag->custom_tag_name.size;
-            while (i < size && fold_case((char)lexer->lookahead) == fold_case(tag->custom_tag_name.contents[i]) &&
-                   lexer->lookahead < 0x80) {
-                advance(lexer);
-                i++;
-            }
-            if (i == size && (lexer->eof(lexer) || iswspace(lexer->lookahead) || lexer->lookahead == '>')) {
+            if (scan_block_name(lexer, tag)) {
                 return has_text;
             }
         }
@@ -214,6 +219,65 @@ static bool scan_raw_block_text(const Tag *tag, TSLexer *lexer) {
 
     lexer->mark_end(lexer);
     return has_text;
+}
+
+// Consumes the attributes of a start tag and its `>`, and reports whether content follows: not for a self-closing or
+// unfinished tag. A `<` ends the search so that unfinished tags do not rescan the file.
+static bool scan_start_tag_end(TSLexer *lexer) {
+    bool slash = false;
+
+    while (!lexer->eof(lexer)) {
+        int32_t c = lexer->lookahead;
+        if (c == '>') {
+            advance(lexer);
+            return !slash;
+        }
+        if (c == '<') {
+            return false;
+        }
+        slash = c == '/';
+        advance(lexer);
+        if (c != '=') {
+            continue;
+        }
+        while (iswspace(lexer->lookahead)) {
+            advance(lexer);
+        }
+        int32_t quote = lexer->lookahead;
+        if (quote == '"' || quote == '\'') {
+            advance(lexer);
+            while (!lexer->eof(lexer) && lexer->lookahead != quote) {
+                advance(lexer);
+            }
+            advance(lexer);
+        } else {
+            while (!lexer->eof(lexer) && !iswspace(lexer->lookahead) && lexer->lookahead != '>' &&
+                   lexer->lookahead != '<') {
+                advance(lexer);
+            }
+        }
+    }
+    return false;
+}
+
+// Whether the end tag of a custom block follows before another start tag of its name. Without it the block is read as
+// markup; stopping at the next one keeps many unclosed ones from taking quadratic time.
+static bool has_block_end(TSLexer *lexer, const Tag *tag) {
+    while (!lexer->eof(lexer)) {
+        if (lexer->lookahead != '<') {
+            advance(lexer);
+            continue;
+        }
+        advance(lexer);
+        bool closing = lexer->lookahead == '/';
+        if (closing) {
+            advance(lexer);
+        }
+        if (scan_block_name(lexer, tag)) {
+            return closing;
+        }
+    }
+    return false;
 }
 
 static bool scan_vue(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
@@ -233,7 +297,8 @@ static bool scan_vue(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols
     }
     bool found = scan(scanner, lexer, valid_symbols);
     if (found && !is_error_recovery && lexer->result_symbol == START_TAG_NAME &&
-        valid_symbols[RAW_BLOCK_START_TAG_NAME] && is_custom_block(scanner) && scan_has_non_html_lang(lexer)) {
+        valid_symbols[RAW_BLOCK_START_TAG_NAME] && is_custom_block(scanner) && scan_start_tag_end(lexer) &&
+        has_block_end(lexer, array_back(&scanner->tags))) {
         lexer->result_symbol = RAW_BLOCK_START_TAG_NAME;
     }
     return found;

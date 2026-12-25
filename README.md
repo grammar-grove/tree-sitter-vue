@@ -18,7 +18,8 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 ## Known limitations
 
-- A custom block without a `lang` attribute is parsed as markup, where Vue reads raw text.
+- A top-level element whose name is lowercase and not an HTML one is a custom block and holds raw text, as in a Vue
+  single-file component. One with no end tag of its own is read as markup.
 - An interpolation ends at its first `}}`, inside a string too, as in Vue.
 - `grammar/html.js` and `src/html/` are vendored from
   [tree-sitter-html](https://github.com/grammar-grove/tree-sitter-html): change them there.

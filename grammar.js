@@ -23,7 +23,7 @@ module.exports = grammar(HTML, {
     _node: ($, original) => choice(original, $.template_element, $.interpolation),
 
     // As in HTML, without its text-only `<title>` and `<textarea>`: they may hold interpolations.
-    // A custom block in another language, as `<docs lang="md">`, holds raw text.
+    // A custom block, as `<docs>`, holds raw text.
     element: ($) =>
       choice(
         seq($.start_tag, repeat($._node), choice($.end_tag, $._implicit_end_tag)),
