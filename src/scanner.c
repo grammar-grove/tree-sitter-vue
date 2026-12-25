@@ -13,10 +13,13 @@ enum {
 };
 
 // Looks ahead through the attributes of a start tag for a `lang` attribute
-// whose value is not `html`. Must be called after `mark_end`.
-static bool scan_has_non_html_lang(TSLexer *lexer) {
+// whose value is not `html`. Must be called after `mark_end`. Where it finds no `lang`, it stops at the tag's end and
+// says whether a `/` stands there.
+static bool scan_has_non_html_lang(TSLexer *lexer, bool *self_closing) {
+    *self_closing = false;
     while (!lexer->eof(lexer)) {
         while (iswspace(lexer->lookahead) || lexer->lookahead == '/') {
+            *self_closing = lexer->lookahead == '/';
             advance(lexer);
         }
         // A `<` here starts another tag; going on would rescan the rest of the file for each one.
@@ -75,9 +78,10 @@ static bool scan_has_non_html_lang(TSLexer *lexer) {
 }
 
 static TSSymbol html_start_tag_symbol(const Tag *tag, TSLexer *lexer, const bool *valid_symbols) {
+    bool self_closing;
     switch (tag->type) {
         case TEMPLATE:
-            return valid_symbols[RAW_TEMPLATE_START_TAG_NAME] && scan_has_non_html_lang(lexer)
+            return valid_symbols[RAW_TEMPLATE_START_TAG_NAME] && scan_has_non_html_lang(lexer, &self_closing)
                        ? RAW_TEMPLATE_START_TAG_NAME
                        : TEMPLATE_START_TAG_NAME;
         case SCRIPT:
@@ -280,6 +284,17 @@ static bool has_block_end(TSLexer *lexer, const Tag *tag) {
     return false;
 }
 
+// Whether a custom block holds raw text. One in another language does, whatever follows. Without a `lang` it needs its
+// end tag, and is otherwise read as markup.
+static bool is_raw_block(TSLexer *lexer, const Tag *tag) {
+    bool self_closing;
+    if (scan_has_non_html_lang(lexer, &self_closing)) {
+        return true;
+    }
+    // The lookahead is past a `/` here, so a self-closing tag is told apart first.
+    return !(self_closing && lexer->lookahead == '>') && scan_start_tag_end(lexer) && has_block_end(lexer, tag);
+}
+
 static bool scan_vue(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     bool is_error_recovery = valid_symbols[START_TAG_NAME] && valid_symbols[RAW_TEXT];
     if (!is_error_recovery && valid_symbols[INTERPOLATION_TEXT]) {
@@ -297,8 +312,8 @@ static bool scan_vue(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols
     }
     bool found = scan(scanner, lexer, valid_symbols);
     if (found && !is_error_recovery && lexer->result_symbol == START_TAG_NAME &&
-        valid_symbols[RAW_BLOCK_START_TAG_NAME] && is_custom_block(scanner) && scan_start_tag_end(lexer) &&
-        has_block_end(lexer, array_back(&scanner->tags))) {
+        valid_symbols[RAW_BLOCK_START_TAG_NAME] && is_custom_block(scanner) &&
+        is_raw_block(lexer, array_back(&scanner->tags))) {
         lexer->result_symbol = RAW_BLOCK_START_TAG_NAME;
     }
     return found;
