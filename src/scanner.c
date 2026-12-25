@@ -109,7 +109,9 @@ static bool scan_interpolation_text(TSLexer *lexer) {
         }
         has_text = true;
     }
-    return false;
+    // Unclosed: the rest is the expression and `}}` is missing. Failing would rescan it from every `{{`.
+    lexer->mark_end(lexer);
+    return has_text;
 }
 
 // A run of text up to a tag, an interpolation or a line break before a tag. Returns false, having possibly skipped

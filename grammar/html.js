@@ -1,5 +1,5 @@
 // Vendored from https://github.com/grammar-grove/tree-sitter-html (grammar.js) ~keep
-// at 5d85500045a6ebf694c1e692132802740ac65d8c by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
+// at 457a9b3865bfde60e9c788ffb456060e45ff6586 by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
 // Copyright (c) 2014 Max Brunsfeld ~keep
 // Copyright (c) 2026 Grammar Grove contributors ~keep
 // MIT license, see ../LICENSE. ~keep
@@ -35,6 +35,8 @@ module.exports = grammar({
     $.comment,
     $._rcdata_start_tag_name,
     $._rcdata_text,
+    // `<![CDATA[ … ]]>`, as found in SVG and MathML.
+    $.cdata,
   ],
 
   rules: {
@@ -45,7 +47,21 @@ module.exports = grammar({
     _doctype: (_) => /[Dd][Oo][Cc][Tt][Yy][Pp][Ee]/,
 
     _node: ($) =>
-      choice($.doctype, $.comment, $.entity, $.text, $.element, $.script_element, $.style_element, $.erroneous_end_tag),
+      choice(
+        $.doctype,
+        $.processing_instruction,
+        $.cdata,
+        $.comment,
+        $.entity,
+        $.text,
+        $.element,
+        $.script_element,
+        $.style_element,
+        $.erroneous_end_tag,
+      ),
+
+    // `<?xml … ?>` and `<?php … ?>`. It holds no `<`, so that an unclosed one does not rescan the rest of the file.
+    processing_instruction: (_) => /<\?([^?<]|\?+[^?<>])*\?+>/,
 
     element: ($) =>
       choice(

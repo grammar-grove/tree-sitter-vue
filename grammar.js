@@ -49,7 +49,17 @@ module.exports = grammar(HTML, {
     self_closing_tag: ($) =>
       seq(
         "<",
-        alias(choice($._start_tag_name, $._template_start_tag_name, $._raw_template_start_tag_name), $.tag_name),
+        // `<script />` and `<style />` are closed by their `/>`, which HTML does not allow.
+        alias(
+          choice(
+            $._start_tag_name,
+            $._script_start_tag_name,
+            $._style_start_tag_name,
+            $._template_start_tag_name,
+            $._raw_template_start_tag_name,
+          ),
+          $.tag_name,
+        ),
         repeat($._attribute),
         "/>",
       ),

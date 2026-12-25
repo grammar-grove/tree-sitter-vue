@@ -147,3 +147,40 @@ Interpolation in title and textarea
       (raw_text))
     (end_tag
       (tag_name))))
+
+==================================
+Self-closing script and style
+==================================
+<style />
+<template><script />a</template>
+---
+
+(document
+  (element (self_closing_tag (tag_name)))
+  (template_element
+    (start_tag (tag_name))
+    (element (self_closing_tag (tag_name)))
+    (text)
+    (end_tag (tag_name))))
+
+==================================
+Interpolation left open
+==================================
+<p>a</p>
+{{ b
+---
+
+(document
+  (element (start_tag (tag_name)) (text) (end_tag (tag_name)))
+  (interpolation (raw_text) (MISSING "}}")))
+
+==================================
+CDATA and processing instructions
+==================================
+<?xml version="1.0"?>
+<svg><![CDATA[ {{ a }} ]]></svg>
+---
+
+(document
+  (processing_instruction)
+  (element (start_tag (tag_name)) (cdata) (end_tag (tag_name))))

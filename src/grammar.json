@@ -52,6 +52,14 @@
             },
             {
               "type": "SYMBOL",
+              "name": "processing_instruction"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "cdata"
+            },
+            {
+              "type": "SYMBOL",
               "name": "comment"
             },
             {
@@ -89,6 +97,10 @@
           "name": "interpolation"
         }
       ]
+    },
+    "processing_instruction": {
+      "type": "PATTERN",
+      "value": "<\\?([^?<]|\\?+[^?<>])*\\?+>"
     },
     "element": {
       "type": "CHOICE",
@@ -319,6 +331,14 @@
               {
                 "type": "SYMBOL",
                 "name": "_start_tag_name"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_script_start_tag_name"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_style_start_tag_name"
               },
               {
                 "type": "SYMBOL",
@@ -1130,6 +1150,10 @@
     {
       "type": "SYMBOL",
       "name": "_rcdata_text"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "cdata"
     },
     {
       "type": "SYMBOL",
